@@ -1,0 +1,838 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#b5532d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Chunk">
+<meta name="description" content="Chunk: an ADHD task breakdown app. Turn big scary tasks into tiny steps and see only the next one.">
+<title>Chunk · ADHD Task Breakdown</title>
+
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23b5532d'/%3E%3Ctext x='256' y='330' font-size='260' text-anchor='middle' font-family='Arial' font-weight='700' fill='%23ffffff'%3EC%3C/text%3E%3C/svg%3E">
+<style>/* Shared calm, low-stimulation base. Brand tokens are injected per product after this file. */
+:root {
+  --bg: #f6f7f4; --card: #ffffff; --ink: #1f2a26; --muted: #5d6b65; --line: #e3e7e2;
+  --brand: #2f6f5e; --brand-ink: #ffffff; --brand-soft: #e3efe9;
+  --amber: #a86a12; --amber-soft: #fbf0dc; --sky: #2d5f8a; --sky-soft: #e4eef7;
+  --shadow: 0 1px 2px rgba(31,42,38,.06), 0 4px 14px rgba(31,42,38,.06);
+  --r: 16px; --r-sm: 10px;
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121715; --card: #1b2220; --ink: #e8eeeb; --muted: #9aa8a2; --line: #2a3330;
+  --brand: #6cc0a5; --brand-ink: #0f1a16; --brand-soft: #1f3a31;
+  --amber: #e6b25c; --amber-soft: #3a2e1a; --sky: #8bb9e3; --sky-soft: #1c2c3b;
+  --shadow: none; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #121715; --card: #1b2220; --ink: #e8eeeb; --muted: #9aa8a2; --line: #2a3330;
+  --brand: #6cc0a5; --brand-ink: #0f1a16; --brand-soft: #1f3a31;
+  --amber: #e6b25c; --amber-soft: #3a2e1a; --sky: #8bb9e3; --sky-soft: #1c2c3b;
+  --shadow: none; color-scheme: dark; }
+
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.45 var(--font); -webkit-text-size-adjust: 100%; }
+body { min-height: 100vh; padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+#app { overflow-wrap: break-word; }
+#app h1, #app h2, #app h3, #app .name, #app b { overflow-wrap: anywhere; }
+.row > * { min-width: 0; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+.wrap { max-width: 560px; margin: 0 auto; padding: 12px max(16px, env(safe-area-inset-left, 0px)) 24px max(16px, env(safe-area-inset-right, 0px)); }
+.top { display: flex; align-items: center; justify-content: space-between; padding-top: calc(10px + env(safe-area-inset-top, 0px)); }
+.brandname { font-weight: 700; letter-spacing: .2px; display: flex; gap: 8px; align-items: center; }
+.dot { width: 12px; height: 12px; border-radius: 50%; background: var(--brand); }
+.iconbtn { background: none; border: 0; padding: 8px; border-radius: 10px; color: var(--muted); }
+.card { background: var(--card); border-radius: var(--r); box-shadow: var(--shadow); padding: 18px; border: 1px solid var(--line); }
+.stack { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+.stack > * { min-width: 0; }
+.row { display: flex; gap: 10px; align-items: center; }
+.between { justify-content: space-between; }
+.muted { color: var(--muted); }
+.small { font-size: 14px; }
+.tiny { font-size: 12.5px; }
+h1, h2, h3 { margin: 0; line-height: 1.2; }
+h2 { font-size: 19px; }
+h3 { font-size: 16px; }
+
+/* hero number */
+.hero { text-align: center; padding: 26px 18px 20px; }
+.hero .label { font-size: 15px; color: var(--muted); }
+.hero .big { font-size: clamp(44px, 14vw, 64px); font-weight: 750; letter-spacing: -1px; line-height: 1.05; margin: 6px 0 4px; font-variant-numeric: tabular-nums; }
+.hero .sub { font-size: 15px; color: var(--muted); }
+.hero.over .big { color: var(--amber); }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 99px; font-size: 13px; background: var(--brand-soft); color: var(--brand); font-weight: 600; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); }
+.pill.sky { background: var(--sky-soft); color: var(--sky); }
+
+.btn { border: 0; border-radius: 14px; padding: 14px 18px; font-weight: 650; background: var(--brand); color: var(--brand-ink); width: 100%; font-size: 17px; }
+.btn.secondary { background: var(--brand-soft); color: var(--brand); }
+.btn.ghost { background: transparent; color: var(--brand); border: 1.5px solid var(--line); }
+.btn.small { padding: 9px 12px; font-size: 15px; width: auto; border-radius: 11px; }
+.btn.danger { background: var(--amber-soft); color: var(--amber); }
+.btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+.list { display: grid; gap: 0; grid-template-columns: minmax(0, 1fr); }
+.item { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.item:first-child { border-top: 0; }
+.grow { flex: 1; min-width: 0; }
+.item .grow { flex: 1; min-width: 0; }
+.item .name { font-weight: 600; overflow-wrap: anywhere; }
+.amt { font-variant-numeric: tabular-nums; font-weight: 650; white-space: nowrap; }
+.check { width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--line); background: var(--card); flex: none; display: grid; place-items: center; color: var(--brand-ink); }
+.check.on { background: var(--brand); border-color: var(--brand); }
+.empty { text-align: center; padding: 18px 8px; color: var(--muted); }
+
+/* bottom nav */
+.nav { position: fixed; left: 0; right: 0; bottom: 0; background: var(--card); border-top: 1px solid var(--line); display: flex; justify-content: center; padding-bottom: env(safe-area-inset-bottom, 0px); z-index: 5; }
+.nav .in { display: grid; grid-template-columns: repeat(4, 1fr); max-width: 560px; width: 100%; }
+.nav button { background: none; border: 0; padding: 10px 4px 12px; display: grid; justify-items: center; gap: 2px; font-size: 12.5px; color: var(--muted); }
+.nav button[aria-current="page"] { color: var(--brand); font-weight: 700; }
+.nav svg { width: 24px; height: 24px; }
+
+/* sheet (modal) */
+.scrim { position: fixed; inset: 0; background: rgba(10,16,14,.45); z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
+.sheet { background: var(--card); width: 100%; max-width: 560px; border-radius: 22px 22px 0 0; padding: 18px max(16px, env(safe-area-inset-left, 0px)) calc(18px + env(safe-area-inset-bottom, 0px)); max-height: 92vh; overflow: auto; animation: up .18s ease-out; }
+@media (min-width: 700px) { .scrim { align-items: center; } .sheet { border-radius: 22px; } }
+@keyframes up { from { transform: translateY(24px); opacity: .6; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .sheet { animation: none; } }
+.grab { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: -6px auto 12px; }
+
+/* keypad */
+.display { font-size: 44px; font-weight: 750; text-align: center; font-variant-numeric: tabular-nums; padding: 6px 0 2px; min-height: 60px; }
+.quick { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 6px 0 10px; }
+.quick button { border: 1.5px solid var(--line); background: var(--card); border-radius: 99px; padding: 6px 14px; font-weight: 600; }
+.keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.keys button { border: 0; background: var(--bg); border-radius: 14px; padding: 14px 0; font-size: 22px; font-weight: 600; }
+
+/* forms */
+label.field { display: grid; gap: 6px; font-weight: 600; font-size: 15px; }
+label.field .hint { font-weight: 400; color: var(--muted); font-size: 13.5px; }
+input[type=text], input[type=number], input[type=date], select {
+  width: 100%; padding: 12px 12px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--bg); font-size: 17px; }
+input:focus, select:focus { border-color: var(--brand); outline: none; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--bg); border-radius: 12px; padding: 4px; gap: 4px; }
+.seg button { border: 0; background: none; padding: 9px 6px; border-radius: 9px; font-weight: 600; font-size: 14.5px; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--card); color: var(--ink); box-shadow: var(--shadow); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips button { border: 1.5px solid var(--line); background: var(--card); border-radius: 99px; padding: 7px 12px; font-size: 14.5px; }
+.chips button.on { background: var(--brand-soft); border-color: var(--brand); color: var(--brand); font-weight: 650; }
+
+/* goals */
+.bar { height: 10px; background: var(--bg); border-radius: 99px; overflow: hidden; border: 1px solid var(--line); }
+.bar > i { display: block; height: 100%; background: var(--brand); border-radius: 99px; }
+
+.banner { border-radius: var(--r-sm); padding: 12px 14px; background: var(--sky-soft); color: var(--sky); font-size: 14.5px; }
+.banner.amber { background: var(--amber-soft); color: var(--amber); }
+.banner b { color: inherit; }
+.toast { position: fixed; left: 50%; top: calc(12px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-size: 15px; z-index: 30; max-width: 90vw; }
+.steps { display: flex; gap: 6px; justify-content: center; margin-bottom: 6px; }
+.steps i { width: 26px; height: 5px; border-radius: 3px; background: var(--line); }
+.steps i.on { background: var(--brand); }
+.howto p { margin: 0 0 10px; }
+.mathline { display: flex; justify-content: space-between; padding: 6px 0; border-top: 1px dashed var(--line); font-variant-numeric: tabular-nums; }
+.mathline:first-child { border-top: 0; }
+.mathline.total { font-weight: 750; border-top: 1.5px solid var(--line); }
+.demo-flag { text-align: center; font-size: 13px; padding: 6px; background: var(--sky-soft); color: var(--sky); }
+.hide { display: none !important; }
+
+/* ---------- kit additions ---------- */
+.wrap.stack { padding-top: 4px; }
+.focus { text-align: center; padding: 28px 20px 22px; }
+.focus .kicker { font-size: 14px; color: var(--muted); font-weight: 600; letter-spacing: .3px; text-transform: uppercase; }
+.focus .title { font-size: clamp(26px, 7vw, 34px); font-weight: 750; line-height: 1.15; margin: 10px 0 8px; overflow-wrap: anywhere; }
+.focus .emoji { font-size: 64px; line-height: 1; margin: 6px 0; }
+.ring { display: block; margin: 8px auto; }
+.ring circle { fill: none; stroke-width: 10; }
+.ring .bg { stroke: var(--line); }
+.ring .fg { stroke: var(--brand); stroke-linecap: round; transition: stroke-dashoffset .4s linear; }
+.ring text { fill: var(--ink); font: 700 26px var(--font); font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .ring .fg { transition: none; } }
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 2px; }
+.tabs::-webkit-scrollbar { display: none; }
+.tabs button { flex: none; border: 1.5px solid var(--line); background: var(--card); border-radius: 99px; padding: 7px 14px; font-weight: 600; font-size: 14.5px; color: var(--muted); max-width: 100%; overflow-wrap: anywhere; text-align: left; }
+.tabs button[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
+.addrow { display: flex; gap: 8px; }
+.addrow input { flex: 1; min-width: 0; }
+.addrow .btn { width: auto; flex: none; padding: 12px 16px; }
+.swatch { width: 14px; height: 14px; border-radius: 4px; flex: none; display: inline-block; }
+.kebab { background: none; border: 0; color: var(--muted); padding: 8px; border-radius: 10px; min-width: 40px; min-height: 40px; }
+.pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.pick button { text-align: left; border: 1.5px solid var(--line); background: var(--card); border-radius: 12px; padding: 10px 12px; font-size: 14.5px; min-height: 44px; }
+.pick button.on { border-color: var(--brand); background: var(--brand-soft); color: var(--brand); font-weight: 650; }
+.celebrate { text-align: center; padding: 30px 18px; }
+.celebrate .big { font-size: 56px; }
+.stat { text-align: center; }
+.stat b { display: block; font-size: 26px; font-variant-numeric: tabular-nums; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+textarea { width: 100%; padding: 12px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--bg); font: inherit; font-size: 17px; color: inherit; resize: vertical; min-height: 90px; }
+textarea:focus { border-color: var(--brand); outline: none; }
+input[type=time], input[type=search] { width: 100%; padding: 12px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--bg); font-size: 17px; }
+.checkrow { display: flex; gap: 10px; align-items: center; font-weight: 500; }
+.checkrow input { width: 22px; height: 22px; accent-color: var(--brand); }
+.item button.check { min-width: 30px; }
+.nav .in.n3 { grid-template-columns: repeat(3, 1fr); }
+.nav .in.n5 { grid-template-columns: repeat(5, 1fr); }
+.done-name { text-decoration: line-through; color: var(--muted); }
+.badge { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: var(--bg); color: var(--muted); border: 1px solid var(--line); }
+.badge.brand { background: var(--brand-soft); color: var(--brand); border-color: transparent; }
+.badge.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.badge.sky { background: var(--sky-soft); color: var(--sky); border-color: transparent; }
+@media print { .nav, .top, .demo-flag, .noprint { display: none !important; } body { padding: 0; background: #fff; } .card { box-shadow: none; } }
+
+:root { --brand: #b5532d; --brand-soft: #f8e7df; --brand-ink: #ffffff; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --brand: #f0a07e; --brand-soft: #3a2219; --brand-ink: #1c100b; } }
+:root[data-theme="dark"] { --brand: #f0a07e; --brand-soft: #3a2219; --brand-ink: #1c100b; }
+</style>
+</head>
+<body>
+<div id="app"><p style="padding:24px;font-family:sans-serif">Loading Chunk… If this stays, please turn on JavaScript.</p></div>
+<script>window.KIT_DEMO=true;</script>
+<script>/* Kit: shared app shell for the ADHD app range. Plain JS, no libraries, no network.
+   Data lives in this browser (localStorage). Each product calls Kit.start({...}). */
+(function () {
+  'use strict';
+  const K = {};
+  const DEMO = !!window.KIT_DEMO;
+  K.DEMO = DEMO;
+  const $ = (sel, el) => (el || document).querySelector(sel);
+  const $$ = (sel, el) => Array.from((el || document).querySelectorAll(sel));
+  K.$ = $; K.$$ = $$;
+
+  // ---------- dates (local, ISO yyyy-mm-dd) ----------
+  const pad = n => String(n).padStart(2, '0');
+  K.toISO = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  K.parseISO = s => { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, m - 1, d); };
+  K.now = () => (window.__kitNow ? window.__kitNow() : Date.now());
+  K.today = () => K.toISO(new Date(K.now()));
+  K.addDays = (iso, n) => { const d = K.parseISO(iso); d.setDate(d.getDate() + n); return K.toISO(d); };
+  K.daysBetween = (a, b) => Math.round((K.parseISO(b) - K.parseISO(a)) / 864e5);
+  K.addMonths = (iso, n, wantDay) => {
+    const d = K.parseISO(iso); const day = wantDay || d.getDate();
+    const t = new Date(d.getFullYear(), d.getMonth() + n, 1);
+    const last = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate();
+    t.setDate(Math.min(day, last)); return K.toISO(t);
+  };
+  K.weekday = iso => K.parseISO(iso).toLocaleDateString(undefined, { weekday: 'short' });
+  K.niceDate = iso => {
+    if (!iso) return '';
+    const diff = K.daysBetween(K.today(), iso);
+    if (diff === 0) return 'Today';
+    if (diff === 1) return 'Tomorrow';
+    if (diff === -1) return 'Yesterday';
+    return K.parseISO(iso).toLocaleDateString(undefined, { weekday: diff > 0 && diff < 7 ? 'short' : undefined, month: 'short', day: 'numeric' });
+  };
+  K.startOfWeek = (iso, monday) => { const d = K.parseISO(iso); const wd = d.getDay(); const back = monday === false ? wd : (wd + 6) % 7; return K.addDays(iso, -back); };
+  K.hour = () => new Date(K.now()).getHours();
+
+  // ---------- small helpers ----------
+  K.esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  K.uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3);
+  K.plural = (n, w, many) => n + ' ' + (n === 1 ? w : (many || w + 's'));
+  K.clone = o => JSON.parse(JSON.stringify(o));
+  K.round2 = x => Math.round((Number(x) + Number.EPSILON) * 100) / 100;
+  K.fmtMin = m => { m = Math.round(m); if (m < 60) return m + ' min'; const h = Math.floor(m / 60), r = m % 60; return h + ' h' + (r ? ' ' + r + ' min' : ''); };
+  K.fmtClock = sec => { sec = Math.max(0, Math.ceil(sec)); const m = Math.floor(sec / 60), s = sec % 60; return m + ':' + pad(s); };
+  let toastTimer;
+  K.toast = msg => {
+    let t = $('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+    t.textContent = msg; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.remove(), 2600);
+  };
+  K.download = (name, text, type) => {
+    const blob = new Blob([text], { type: type || 'text/plain' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  };
+  K.csv = rows => rows.map(r => r.map(v => { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(',')).join('\n');
+  K.chime = () => {
+    try { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const c = new C(); const o = c.createOscillator(); const g = c.createGain();
+      o.type = 'sine'; o.frequency.value = 660; g.gain.setValueAtTime(0.0001, c.currentTime); g.gain.exponentialRampToValueAtTime(0.18, c.currentTime + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 0.9);
+      o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + 1); } catch (e) {}
+    try { if (navigator.vibrate) navigator.vibrate([120, 60, 120]); } catch (e) {}
+  };
+  K.ring = (frac, label, size) => {
+    size = size || 180; const r = size / 2 - 12; const c = 2 * Math.PI * r; frac = Math.max(0, Math.min(1, frac));
+    return `<svg class="ring" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" role="img" aria-label="${K.esc(label)}"><circle class="bg" cx="${size / 2}" cy="${size / 2}" r="${r}"/><circle class="fg" cx="${size / 2}" cy="${size / 2}" r="${r}" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - frac)}" transform="rotate(-90 ${size / 2} ${size / 2})"/><text x="50%" y="50%" text-anchor="middle" dominant-baseline="central">${K.esc(label)}</text></svg>`;
+  };
+  K.bar = frac => `<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(Math.max(0, Math.min(1, frac)) * 100)}"><i style="width:${Math.round(Math.max(0, Math.min(1, frac)) * 100)}%"></i></div>`;
+  // Calendar file (.ics) so reminders reach the phone's own calendar app.
+  K.ics = (events, calName) => {
+    const d = iso => iso.replace(/-/g, '');
+    const fold = s => String(s).replace(/([,;\\])/g, '\\$1').replace(/\n/g, '\\n');
+    const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//ADHD Kit//EN', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:' + fold(calName || 'Reminders')];
+    const stamp = new Date(K.now()).toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
+    events.forEach(e => {
+      lines.push('BEGIN:VEVENT', 'UID:' + e.uid + '@adhdkit', 'DTSTAMP:' + stamp, 'DTSTART;VALUE=DATE:' + d(e.date), 'DTEND;VALUE=DATE:' + d(K.addDays(e.date, 1)), 'SUMMARY:' + fold(e.title));
+      if (e.rrule) lines.push('RRULE:' + e.rrule);
+      if (e.note) lines.push('DESCRIPTION:' + fold(e.note));
+      const al = e.alarmDays == null ? 0 : e.alarmDays;
+      // All-day events start at midnight: PT9H = 9 AM that day; -PT{24n-9}H = 9 AM n days before.
+      const trig = al > 0 ? '-PT' + (al * 24 - 9) + 'H' : 'PT9H';
+      // alarmMins: alarms at clock times (minutes after midnight) on the day, e.g. daily dose times.
+      (e.alarmMins && e.alarmMins.length ? e.alarmMins.map(m => 'PT' + Math.floor(m / 60) + 'H' + (m % 60) + 'M') : [trig]).forEach(tr => lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + fold(e.title), 'TRIGGER:' + tr, 'END:VALARM'));
+      lines.push('END:VEVENT');
+    });
+    lines.push('END:VCALENDAR');
+    return lines.join('\r\n');
+  };
+
+  // ---------- sheets (modals) ----------
+  let sheetEl = null, lastFocus = null;
+  K.sheet = (html, onMount) => {
+    K.closeSheet(true);
+    lastFocus = document.activeElement;
+    const scrim = document.createElement('div'); scrim.className = 'scrim';
+    scrim.innerHTML = '<div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>' + html + '</div>';
+    scrim.addEventListener('click', e => { if (e.target === scrim) K.closeSheet(); else if (e.target.closest('[data-x]')) K.closeSheet(); });
+    document.body.appendChild(scrim); sheetEl = scrim;
+    const sh = scrim.querySelector('.sheet');
+    if (onMount) onMount(sh);
+    const first = sh.querySelector('[autofocus], input:not([type=file]):not([type=checkbox]), select, textarea');
+    if (first) setTimeout(() => { try { if (!sh.contains(document.activeElement)) first.focus(); } catch (e) {} }, 30);
+    return sh;
+  };
+  K.closeSheet = silent => {
+    if (sheetEl) { const s = sheetEl; sheetEl = null; if (s._onClose) try { s._onClose(); } catch (e) {} s.remove(); if (!silent && lastFocus) try { lastFocus.focus(); } catch (e) {} }
+  };
+  K.sheetOpen = () => !!sheetEl;
+  K.onSheetClose = fn => { if (sheetEl) sheetEl._onClose = fn; };
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && sheetEl) K.closeSheet(); });
+
+  K.confirm = (title, text, ok, danger) => new Promise(res => {
+    let done = false;
+    K.sheet(`<h2>${K.esc(title)}</h2>${text ? `<p class="muted">${text}</p>` : ''}<div class="btns" style="margin-top:14px"><button class="btn ghost" type="button" data-no>Cancel</button><button class="btn ${danger ? 'danger' : ''}" type="button" data-yes>${K.esc(ok || 'OK')}</button></div>`, sh => {
+      K.onSheetClose(() => { if (!done) { done = true; res(false); } });
+      sh.addEventListener('click', e => {
+        if (e.target.closest('[data-yes]')) { done = true; K.closeSheet(); res(true); }
+        if (e.target.closest('[data-no]')) { done = true; K.closeSheet(); res(false); }
+      });
+    });
+  });
+
+  // Generic form sheet. fields: [{id,label,type:text|number|date|time|select|textarea|seg|chips|check|emoji,value,options:[[v,label]],hint,required,min,max,step,placeholder}]
+  K.form = (opts) => new Promise(res => {
+    const f = opts.fields.filter(Boolean);
+    const val = {}; f.forEach(x => { val[x.id] = x.value == null ? (x.type === 'chips' ? [] : x.type === 'check' ? false : '') : x.value; });
+    const fieldHtml = x => {
+      const lab = `${K.esc(x.label)}${x.hint ? ` <span class="hint">${K.esc(x.hint)}</span>` : ''}`;
+      const id = 'f_' + x.id;
+      if (x.type === 'seg') return `<div class="field-wrap"><div class="small" style="font-weight:600;margin-bottom:6px">${lab}</div><div class="seg" role="group" data-seg="${x.id}">${x.options.map(([v, l]) => `<button type="button" data-v="${K.esc(v)}" aria-pressed="${String(val[x.id]) === String(v)}">${K.esc(l)}</button>`).join('')}</div></div>`;
+      if (x.type === 'chips') return `<div class="field-wrap"><div class="small" style="font-weight:600;margin-bottom:6px">${lab}</div><div class="chips" data-chips="${x.id}">${x.options.map(([v, l]) => `<button type="button" data-v="${K.esc(v)}" class="${val[x.id].includes(v) ? 'on' : ''}" aria-pressed="${val[x.id].includes(v)}">${K.esc(l)}</button>`).join('')}</div></div>`;
+      if (x.type === 'emoji') return `<div class="field-wrap"><div class="small" style="font-weight:600;margin-bottom:6px">${lab}</div><div class="chips" data-emoji="${x.id}">${x.options.map(e => `<button type="button" data-v="${K.esc(e)}" class="${val[x.id] === e ? 'on' : ''}" aria-pressed="${val[x.id] === e}" style="font-size:22px;padding:4px 10px">${e}</button>`).join('')}</div></div>`;
+      if (x.type === 'check') return `<label class="checkrow"><input type="checkbox" id="${id}" ${val[x.id] ? 'checked' : ''}> ${lab}</label>`;
+      if (x.type === 'select') return `<label class="field">${lab}<select id="${id}">${x.options.map(([v, l]) => `<option value="${K.esc(v)}" ${String(val[x.id]) === String(v) ? 'selected' : ''}>${K.esc(l)}</option>`).join('')}</select></label>`;
+      if (x.type === 'textarea') return `<label class="field">${lab}<textarea id="${id}" maxlength="${x.max || 2000}" placeholder="${K.esc(x.placeholder || '')}">${K.esc(val[x.id])}</textarea></label>`;
+      const t = x.type || 'text';
+      const extra = t === 'number' ? ` inputmode="decimal" step="${x.step || 'any'}" ${x.min != null ? `min="${x.min}"` : ''} ${x.max != null ? `max="${x.max}"` : ''}` : (t === 'text' ? ` maxlength="${x.max || 80}"` : '');
+      return `<label class="field">${lab}<input type="${t}" id="${id}" value="${K.esc(val[x.id])}" placeholder="${K.esc(x.placeholder || '')}"${extra}></label>`;
+    };
+    let done = false;
+    const html = `<h2>${K.esc(opts.title)}</h2>${opts.sub ? `<p class="muted small" style="margin:6px 0 0">${opts.sub}</p>` : ''}
+      <form class="stack" style="margin-top:14px" novalidate>${f.map(fieldHtml).join('')}
+      <p class="small" data-err style="color:var(--amber);margin:0;min-height:0"></p>
+      ${opts.extraHtml || ''}
+      <div class="btns">${opts.del ? `<button class="btn danger" type="button" data-del>${K.esc(opts.delLabel || 'Delete')}</button>` : `<button class="btn ghost" type="button" data-cancel>Cancel</button>`}<button class="btn" type="submit" data-ok>${K.esc(opts.ok || 'Save')}</button></div>
+      ${opts.del ? `<button class="btn ghost" type="button" data-cancel style="margin-top:2px">Cancel</button>` : ''}</form>`;
+    K.sheet(html, sh => {
+      K.onSheetClose(() => { if (!done) { done = true; res(null); } });
+      sh.addEventListener('click', e => {
+        const s = e.target.closest('[data-seg] button'); if (s) { const id = s.parentNode.dataset.seg; val[id] = s.dataset.v; $$('button', s.parentNode).forEach(b => b.setAttribute('aria-pressed', String(b === s))); if (opts.onChange) opts.onChange(id, val[id], sh); }
+        const c = e.target.closest('[data-chips] button'); if (c) { const id = c.parentNode.dataset.chips; const v = c.dataset.v; const arr = val[id]; const i = arr.indexOf(v); if (i >= 0) arr.splice(i, 1); else arr.push(v); c.classList.toggle('on', i < 0); c.setAttribute('aria-pressed', String(i < 0)); }
+        const em = e.target.closest('[data-emoji] button'); if (em) { const id = em.parentNode.dataset.emoji; val[id] = em.dataset.v; $$('button', em.parentNode).forEach(b => { b.classList.toggle('on', b === em); b.setAttribute('aria-pressed', String(b === em)); }); }
+        if (e.target.closest('[data-cancel]')) { K.closeSheet(); }
+        if (e.target.closest('[data-del]')) { done = true; K.closeSheet(); res({ __delete: true }); }
+      });
+      if (opts.onMount) opts.onMount(sh, val);
+      $('form', sh).addEventListener('submit', e => {
+        e.preventDefault();
+        const out = {};
+        for (const x of f) {
+          const el = $('#f_' + x.id, sh);
+          let v = val[x.id];
+          if (el) v = x.type === 'check' ? el.checked : el.value;
+          if (x.type === 'number') v = v === '' ? '' : Number(v);
+          if (typeof v === 'string') v = v.trim();
+          if (x.required && (v === '' || v == null || (Array.isArray(v) && !v.length) || (x.type === 'number' && !(v > 0) && !x.allowZero))) {
+            $('[data-err]', sh).textContent = (x.reqMsg || ('Please fill in: ' + x.label)); if (el) el.focus(); return;
+          }
+          if (x.type === 'number' && v !== '') {
+            const bad = !isFinite(v) ? 'Please type a number for: ' + x.label
+              : (x.max != null && v > x.max) ? x.label + ': please use a number up to ' + x.max + '.'
+              : (x.min != null && v < x.min && !(x.allowZero && v === 0)) ? x.label + ': please use a number of at least ' + x.min + '.' : '';
+            if (bad) { $('[data-err]', sh).textContent = bad; if (el) el.focus(); return; }
+          }
+          out[x.id] = v;
+        }
+        if (opts.validate) { const msg = opts.validate(out); if (msg) { $('[data-err]', sh).textContent = msg; return; } }
+        done = true; K.closeSheet(); res(out);
+      });
+    });
+  });
+
+  // Real-time countdown that survives the phone sleeping (based on clock, not ticks).
+  K.countdown = (seconds, onTick, onDone) => {
+    const end = Date.now() + seconds * 1000; let id = null, stopped = false;
+    const tick = () => { if (stopped) return; const left = (end - Date.now()) / 1000; if (left <= 0) { clearInterval(id); stopped = true; onTick(0); if (onDone) onDone(); } else onTick(left); };
+    id = setInterval(tick, 250); tick();
+    return { stop() { stopped = true; clearInterval(id); }, end };
+  };
+
+  // ---------- app shell ----------
+  let cfg = null, root = null;
+  K.state = null;
+  K.storageKey = '';
+  function load() { try { const raw = localStorage.getItem(K.storageKey); if (raw) return JSON.parse(raw); } catch (e) {} return null; }
+  K.save = () => {
+    try { localStorage.setItem(K.storageKey, JSON.stringify(K.state)); }
+    catch (e) { K.toast('Could not save on this device. Download a backup in Settings.'); }
+  };
+  K.set = next => { K.state = next; K.save(); K.render(); };
+  K.update = fn => { const s = K.clone(K.state); const r = fn(s); K.set(r && typeof r === 'object' && !Array.isArray(r) ? r : s); };
+  K.go = view => { K.update(s => { s.view = view; }); window.scrollTo(0, 0); };
+  K.demoGate = (count, max, what) => {
+    if (!DEMO || count < max) return false;
+    K.sheet(`<h2>That's the demo limit</h2><p class="muted">The free demo lets you add up to ${max} ${K.esc(what)}, enough to see how it feels day to day. The full app has no limits.</p><button class="btn" data-x>OK</button>`);
+    return true;
+  };
+
+  function applyTheme() { const t = K.state && K.state.theme; if (t) document.documentElement.setAttribute('data-theme', t); else document.documentElement.removeAttribute('data-theme'); }
+
+  K.settingsCard = (extra) => `
+    <div class="card stack">
+      <h3>Settings</h3>
+      ${extra || ''}
+      <label class="field">Look<select data-change="kit-theme"><option value="">Match my device</option><option value="light" ${K.state.theme === 'light' ? 'selected' : ''}>Light</option><option value="dark" ${K.state.theme === 'dark' ? 'selected' : ''}>Dark</option></select></label>
+    </div>
+    <div class="card stack">
+      <h3>Your data</h3>
+      <p class="small muted" style="margin:0">Everything lives only on this device, in this browser. Nothing is sent anywhere. Download a backup now and then, and use it to move to a new phone or computer.</p>
+      <div class="btns"><button class="btn secondary" type="button" data-act="kit-backup">Download backup</button><label class="btn secondary" style="text-align:center">Restore backup<input type="file" id="kit-restore" accept=".json,application/json" class="hide"></label></div>
+      ${K.state.lastBackup ? `<p class="tiny muted" style="margin:0">Last backup: ${K.esc(K.niceDate(K.state.lastBackup))}</p>` : ''}
+      ${cfg.csv ? `<button class="btn ghost" type="button" data-act="kit-csv">Export to spreadsheet (CSV)</button>` : ''}
+      <button class="btn ghost" type="button" data-act="kit-reset" data-qa-skip>Start over (erase everything)</button>
+    </div>
+    <p class="tiny muted" style="text-align:center">${K.esc(cfg.name)}${DEMO ? ' demo' : ''} · works offline · no account · no tracking</p>`;
+
+  K.exampleBanner = () => K.state.example ? `<div class="banner">You're looking at example data. <button class="btn small secondary" type="button" data-act="kit-clear-example" style="margin-top:8px">Clear examples and start my own</button></div>` : '';
+
+  function welcome() {
+    const w = cfg.welcome;
+    return `<div class="card stack" style="margin-top:10px;text-align:center;padding:28px 20px">
+      <div style="font-size:52px;line-height:1">${w.emoji || ''}</div>
+      <h1 style="font-size:28px">${K.esc(w.title)}</h1>
+      <p class="muted" style="margin:0">${w.text}</p>
+      ${(w.points || []).length ? `<div style="text-align:left;display:grid;gap:8px;margin:6px 0">${w.points.map(p => `<div class="row" style="align-items:flex-start"><span class="pill" style="flex:none">✓</span><span>${p}</span></div>`).join('')}</div>` : ''}
+      <button class="btn" type="button" data-act="kit-start">${K.esc(w.start || 'Start')}</button>
+      <button class="btn ghost" type="button" data-act="kit-example">Try it with example data first</button>
+      <p class="tiny muted" style="margin:0">No account. Works offline. Your data stays on this device.</p>
+      <label class="small" style="color:var(--brand);font-weight:600;cursor:pointer;padding:10px;min-height:40px">Moving from another device? Restore a backup<input type="file" id="kit-restore" accept=".json,application/json" class="hide"></label>
+    </div>`;
+  }
+
+  K.render = () => {
+    applyTheme();
+    const s = K.state;
+    const flag = DEMO ? `<div class="demo-flag">Free demo · ${K.esc(cfg.demoNote || 'the full app has no limits')}</div>` : '';
+    if (!s || !s.started) { root.innerHTML = flag + `<div class="wrap stack">${welcome()}</div>`; return; }
+    const views = cfg.views; const vk = views[s.view] ? s.view : Object.keys(views)[0];
+    const v = views[vk];
+    const navKeys = Object.keys(views).filter(k => !views[k].hidden);
+    root.innerHTML = flag + `
+      <div class="wrap stack">
+        <div class="top"><div class="brandname"><span class="dot"></span>${K.esc(cfg.name)}</div>${cfg.topRight ? cfg.topRight() : ''}</div>
+        ${K.exampleBanner()}${backupNudge(s)}
+        ${v.render()}
+      </div>
+      <nav class="nav" aria-label="Main"><div class="in n${navKeys.length}">${navKeys.map(k => `<button type="button" data-nav="${k}" ${k === vk ? 'aria-current="page"' : ''}>${views[k].icon || ''}<span>${K.esc(views[k].label)}</span></button>`).join('')}</div></nav>`;
+    if (v.after) v.after(root);
+    if (cfg.afterRender) cfg.afterRender(root);
+  };
+
+  // Gentle reminder to download a backup every two weeks, so a cleared browser never loses someone's data.
+  function backupNudge(s) {
+    if (DEMO || s.example || !s.firstUse) return '';
+    const from = s.lastBackup || s.firstUse, snooze = s.backupSnooze || '';
+    if (K.addDays(from, 14) > K.today() || snooze > K.today()) return '';
+    return `<div class="card stack kit-nudge" style="background:var(--brand-soft);border:0"><div class="small"><b>💾 Keep your data safe.</b> Your data lives only in this browser. Download a backup now and then, so you never lose it.</div><div class="btns"><button class="btn small" type="button" data-act="kit-backup">Download backup</button><button class="btn small ghost" type="button" data-act="kit-nudge-later">Remind me later</button></div></div>`;
+  }
+  function backupData() { const s = K.clone(K.state); delete s.lastBackup; return s; }
+
+  document.addEventListener('click', async e => {
+    const nav = e.target.closest('[data-nav]');
+    if (nav && root.contains(nav)) { K.go(nav.dataset.nav); return; }
+    const el = e.target.closest('[data-act]'); if (!el) return;
+    const act = el.dataset.act;
+    if (act === 'kit-start') {
+      const s = cfg.blank(); s.started = true; s.v = cfg.version || 1; s.firstUse = K.today(); K.set(s);
+      if (cfg.onStart) cfg.onStart(); return;
+    }
+    if (act === 'kit-example') { const s = cfg.example(); s.started = true; s.example = true; s.v = cfg.version || 1; K.set(s); return; }
+    if (act === 'kit-clear-example') {
+      if (await K.confirm('Clear the examples?', 'This removes the example data so you can add your own.', 'Clear examples')) {
+        const s = cfg.blank(); s.started = true; s.v = cfg.version || 1; s.firstUse = K.today(); s.theme = K.state.theme; K.set(s); if (cfg.onStart) cfg.onStart();
+      }
+      return;
+    }
+    if (act === 'kit-nudge-later') { K.update(st => { st.backupSnooze = K.addDays(K.today(), 7); }); return; }
+    if (act === 'kit-backup') {
+      K.state.lastBackup = K.today(); K.save();
+      K.download(cfg.id + '-backup-' + K.today() + '.json', JSON.stringify({ app: cfg.id, saved: new Date(K.now()).toISOString(), data: backupData() }, null, 1), 'application/json');
+      K.toast('Backup downloaded. Keep it somewhere safe.'); K.render(); return;
+    }
+    if (act === 'kit-csv' && cfg.csv) { K.download(cfg.id + '-' + K.today() + '.csv', K.csv(cfg.csv(K.state)), 'text/csv'); K.toast('Spreadsheet file downloaded.'); return; }
+    if (act === 'kit-reset') {
+      if (await K.confirm('Erase everything?', 'This deletes all your data from this device. Download a backup first if you might want it later.', 'Erase everything', true)) {
+        try { localStorage.removeItem(K.storageKey); } catch (err) {} K.state = null; K.render();
+      }
+      return;
+    }
+    if (cfg.actions && cfg.actions[act]) {
+      try { await cfg.actions[act](el.dataset, el, e); } catch (err) { console.error(err); K.toast('Something went wrong. Please try again.'); }
+    }
+  });
+  document.addEventListener('change', e => {
+    const el = e.target;
+    if (el.id === 'kit-restore' && el.files && el.files[0]) {
+      const r = new FileReader();
+      r.onload = () => {
+        try { const d = JSON.parse(r.result); if (!d || d.app !== cfg.id || !d.data || !d.data.started) throw 0;
+          const data = cfg.migrate ? cfg.migrate(d.data) : d.data; data.view = Object.keys(cfg.views)[0]; data.lastBackup = K.today(); if (!data.firstUse && !data.example) data.firstUse = K.today(); K.set(data); K.toast('Backup restored.'); }
+        catch (err) { K.toast("That file isn't a " + cfg.name + ' backup.'); }
+      };
+      r.readAsText(el.files[0]); el.value = ''; return;
+    }
+    const ch = el.closest && el.closest('[data-change]'); if (!ch) return;
+    if (ch.dataset.change === 'kit-theme') { K.update(s => { s.theme = el.value || undefined; }); return; }
+    if (cfg.changes && cfg.changes[ch.dataset.change]) cfg.changes[ch.dataset.change](el, ch.dataset);
+  });
+
+  K.start = (c) => {
+    cfg = c; root = $('#app');
+    K.storageKey = c.id + (DEMO ? '.demo' : '') + '.v1';
+    K.state = load();
+    if (K.state && c.migrate) K.state = c.migrate(K.state);
+    if (DEMO && !K.state) { const s = c.example(); s.started = true; s.example = true; s.v = c.version || 1; K.state = s; K.save(); }
+    if (K.state && K.state.started && !K.state.example && !K.state.firstUse) { K.state.firstUse = K.today(); K.save(); }
+    if (c.onLoad && K.state) c.onLoad();
+    K.render();
+    try { if (!DEMO && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
+    if ('serviceWorker' in navigator && location.protocol === 'https:' && !DEMO && window.KIT_SW) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+    }
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && K.state && c.onLoad) { c.onLoad(); K.render(); } });
+  };
+  K.cfg = () => cfg;
+  window.Kit = K;
+  window.__kit = K;
+})();
+
+/* Chunk logic: pure functions. Browser: window.ChunkLogic. Node: module.exports. */
+(function (root) {
+  'use strict';
+  const pad = n => String(n).padStart(2, '0');
+  const toISO = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const parseISO = s => { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, m - 1, d); };
+  const addDays = (iso, n) => { const d = parseISO(iso); d.setDate(d.getDate() + n); return toISO(d); };
+  const BIG = 15; // a step longer than this is "too big to start"
+
+  function progress(task) {
+    const steps = task.steps || []; const done = steps.filter(s => s.done).length;
+    return { done, total: steps.length, frac: steps.length ? done / steps.length : 0, minsLeft: steps.filter(s => !s.done).reduce((a, s) => a + (Number(s.mins) || 0), 0), finished: steps.length > 0 && done === steps.length };
+  }
+  const nextStep = task => (task.steps || []).find(s => !s.done) || null;
+  const bigSteps = (task, limit) => (task.steps || []).filter(s => !s.done && (Number(s.mins) || 0) > (limit || BIG));
+
+  // Replace one step with smaller ones. Minutes are shared out unless given ("call bank 5").
+  function splitStep(task, stepId, parts, uid) {
+    const i = task.steps.findIndex(s => s.id === stepId); if (i < 0) return task;
+    const old = task.steps[i]; const clean = parts.map(p => String(p).trim()).filter(Boolean); if (!clean.length) return task;
+    const each = Math.max(1, Math.round((Number(old.mins) || 5) / clean.length));
+    const fresh = clean.map(p => { const m = p.match(/^(.*?)[\s,(-]+(\d{1,3})\s*(?:m|min|mins|minutes)?\)?$/i); return { id: uid(), text: m ? m[1].trim() : p, mins: m ? Number(m[2]) : each, done: false }; });
+    task.steps.splice(i, 1, ...fresh); return task;
+  }
+  function moveStep(task, stepId, dir) {
+    const i = task.steps.findIndex(s => s.id === stepId); const j = i + dir;
+    if (i < 0 || j < 0 || j >= task.steps.length) return task;
+    const [s] = task.steps.splice(i, 1); task.steps.splice(j, 0, s); return task;
+  }
+  function markStep(task, stepId, today, done) {
+    const s = task.steps.find(x => x.id === stepId); if (!s) return task;
+    s.done = done == null ? !s.done : !!done; if (s.done) s.doneAt = today; else delete s.doneAt;
+    if (progress(task).finished) task.finishedAt = task.finishedAt || today; else delete task.finishedAt;
+    return task;
+  }
+  // Turn free text (one step per line, optional minutes at the end) into steps.
+  function parseSteps(text, uid, defMins) {
+    return String(text || '').split('\n').map(l => l.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').trim()).filter(Boolean).map(l => {
+      // "Call the bank 10" = 10 minutes. But "Read chapter 12" or "Room 4" keep their number.
+      let m = l.match(/^(.*?)[\s,(-]+(\d{1,3})\s*(?:m|min|mins|minutes)?\)?$/i);
+      if (m && !/(m|min|mins|minutes)\)?$/i.test(l) && /\b(chapter|page|pages|step|part|room|unit|lesson|week|day|no|number|level|year|grade|#)$/i.test(m[1])) m = null;
+      return { id: uid(), text: m ? m[1].trim() : l, mins: m ? Number(m[2]) : (defMins || 5), done: false };
+    });
+  }
+  function fromTemplate(tpl, uid) {
+    return { id: uid(), title: tpl.title, emoji: tpl.emoji, steps: tpl.steps.map(([text, mins]) => ({ id: uid(), text, mins, done: false })), from: tpl.id };
+  }
+  function stats(state, today) {
+    const weekAgo = addDays(today, -6); let todayN = 0, week = 0, mins = 0; const days = new Set();
+    (state.tasks || []).forEach(t => (t.steps || []).forEach(s => { if (!s.done || !s.doneAt) return; if (s.doneAt === today) todayN++; if (s.doneAt >= weekAgo) { week++; mins += Number(s.mins) || 0; days.add(s.doneAt); } }));
+    const finished = (state.tasks || []).filter(t => t.finishedAt && t.finishedAt >= weekAgo).length;
+    return { today: todayN, week, mins, days: days.size, finished };
+  }
+  // Tips by what's blocking you (wording kept practical, not clinical).
+  const BLOCKERS = {
+    unclear: { label: "I don't know where to start", tip: 'Make the first step about finding out, not doing. "Search how to…", "Find the letter", "Ask Sam what is needed". Finding out counts.' },
+    big: { label: 'It feels too big', tip: 'Shrink the next step until it feels almost silly: "Open the laptop", "Put the folder on the table". Then do only that.' },
+    boring: { label: "It's boring", tip: 'Pair it with something you like: a podcast, a coffee, a body double on a video call. Set a 10 minute timer and stop when it rings.' },
+    scary: { label: "It's scary or stressful", tip: 'Write down the worst likely outcome, then the next tiny step anyway. Draft the email without sending it. Sending is a separate step.' },
+    tired: { label: "I'm too tired", tip: 'Pick a 2 minute step and do only that, or plan when you will do it: put it in your calendar and close the app. Rest is allowed.' },
+  };
+  const TEMPLATES = [
+    ['tax', '🧾', 'Do my tax return', 'Admin', [['Find last year\'s return or login details', 5], ['Make a folder (paper or computer) called "Tax"', 2], ['Collect income documents into the folder', 15], ['Collect receipts and expenses into the folder', 15], ['Log in to the tax website', 5], ['Fill in personal details section', 10], ['Fill in income section', 15], ['Fill in expenses section', 15], ['Check the totals once', 10], ['Submit and save the confirmation', 5]]],
+    ['move', '📦', 'Move house', 'Home', [['Write the moving date on the calendar', 2], ['Get 3 quotes from movers or book a van', 15], ['Make a list of who needs the new address', 10], ['Get boxes and tape', 10], ['Pack one room you use least', 30], ['Pack the next room', 30], ['Set up mail forwarding', 10], ['Book utilities for the new place', 15], ['Pack a first-night box (charger, kettle, toilet paper, meds)', 10], ['Final check of every cupboard', 10]]],
+    ['kitchen', '🍽️', 'Clean the whole kitchen', 'Home', [['Put on music', 1], ['Throw away rubbish and recycling', 5], ['Load or wash the dishes', 10], ['Clear the counters', 5], ['Wipe the counters', 5], ['Wipe the stove top', 5], ['Take out the bin', 3], ['Sweep the floor', 5]]],
+    ['essay', '✍️', 'Write an essay or report', 'Study', [['Copy the question or brief into a new document', 2], ['Write 5 bullet points you already know', 5], ['Find 3 sources and paste the links', 15], ['Write a rough plan: intro, 3 points, ending', 10], ['Write point 1 badly', 15], ['Write point 2 badly', 15], ['Write point 3 badly', 15], ['Write the intro and ending', 15], ['Read it once and fix the worst parts', 15], ['Add references and submit', 10]]],
+    ['job', '💼', 'Apply for a job', 'Work', [['Save the job ad as a PDF or screenshot', 2], ['Highlight 5 things they ask for', 5], ['Open your CV and save a copy with the company name', 2], ['Change your summary to match the ad', 10], ['Add one example for each highlighted thing', 15], ['Write a short cover letter from a template', 15], ['Ask someone to read it (or read it out loud)', 10], ['Submit and note the date', 5]]],
+    ['trip', '✈️', 'Plan a trip', 'Life', [['Pick dates and write them down', 5], ['Set a rough budget', 5], ['Book travel there and back', 20], ['Book where to stay', 20], ['Check passport or ID expiry date', 2], ['Make a packing list', 10], ['Sort travel insurance', 10], ['Save all bookings in one folder or note', 5]]],
+    ['doctor', '🩺', 'Book a doctor or dentist appointment', 'Health', [['Find the phone number or booking page', 2], ['Write down why you\'re going, in 2 lines', 3], ['Check your calendar for 3 free times', 2], ['Call or book online', 10], ['Put it in your calendar with a reminder', 2]]],
+    ['laundry', '🧺', 'Get through the laundry pile', 'Home', [['Sort into darks, lights, towels', 5], ['Start the first wash', 2], ['Set a timer for when it finishes', 1], ['Hang or dry the first load', 10], ['Start the second load', 2], ['Fold one load while watching something', 15], ['Put that load away', 5]]],
+    ['inbox', '📥', 'Clear my email inbox', 'Work', [['Unsubscribe from 5 newsletters', 5], ['Archive everything older than 1 month', 2], ['Reply to anything that takes under 2 minutes', 10], ['Flag anything that needs real work', 5], ['Turn 1 flagged email into a task', 5]]],
+    ['wardrobe', '👕', 'Declutter my wardrobe', 'Home', [['Get 3 bags: keep, donate, bin', 2], ['Do tops only', 15], ['Do bottoms only', 15], ['Do shoes only', 10], ['Put the keep pile back', 10], ['Put donate bag in the car or by the door', 2]]],
+    ['budget', '💷', 'Sort out my money', 'Admin', [['Log in to your bank app', 2], ['Write down your monthly income', 5], ['List your bills and subscriptions', 15], ['Cancel 1 subscription you don\'t use', 5], ['Set up autopay for 1 bill', 10], ['Decide one small savings amount', 5]]],
+    ['party', '🎉', 'Plan a birthday or party', 'Life', [['Pick a date and rough guest number', 5], ['Choose a place', 10], ['Send invites or a group message', 10], ['Plan food and drinks', 10], ['Order or buy a cake', 10], ['Buy decorations', 15], ['Make a day-of checklist', 10]]],
+    ['car', '🚗', 'Sort car admin (service, MOT, insurance)', 'Admin', [['Find when the service and insurance are due', 5], ['Put both dates in the calendar', 2], ['Get 2 insurance quotes', 15], ['Book the service or inspection', 10], ['Save the documents in one folder', 5]]],
+    ['study', '📚', 'Revise for an exam', 'Study', [['Write the exam date at the top of a page', 1], ['List the topics', 10], ['Mark each topic red, amber or green', 5], ['Make flashcards for 1 red topic', 20], ['Do 1 past paper question', 15], ['Check the answer and note mistakes', 10], ['Plan tomorrow\'s topic', 2]]],
+    ['call', '📞', 'Make a phone call I\'m avoiding', 'Admin', [['Find the number', 2], ['Write the 3 things you need to say', 3], ['Have a pen and any account number ready', 2], ['Make the call (hold music is OK)', 15], ['Write down what was agreed', 2]]],
+    ['bathroom', '🛁', 'Clean the bathroom', 'Home', [['Spray the toilet, sink and shower', 2], ['Pick up anything on the floor', 3], ['Wipe the sink and taps', 5], ['Clean the toilet', 5], ['Rinse the shower or bath', 5], ['Change the towels', 2], ['Quick floor wipe', 5]]],
+    ['desk', '🗂️', 'Sort the paperwork pile', 'Admin', [['Get a bin bag and 3 piles: act, file, bin', 2], ['Go through 20 papers only', 10], ['Bin or shred the bin pile', 5], ['File the file pile', 10], ['Write the act pile as tasks', 10]]],
+    ['present', '🎁', 'Buy a present', 'Life', [['Write 3 things they like', 3], ['Set a budget', 1], ['Search for 3 ideas', 10], ['Pick one and order it', 10], ['Put the delivery date in your calendar', 2], ['Buy a card', 5]]],
+    ['presentation', '🖥️', 'Make a presentation', 'Work', [['Write the one thing people should remember', 5], ['List 5 slide titles', 10], ['Add 3 bullet points per slide, roughly', 20], ['Add pictures or charts', 15], ['Practise once out loud', 15], ['Fix the 2 slides that felt wrong', 10]]],
+    ['groceries', '🛒', 'Do a big food shop', 'Home', [['Check the fridge and cupboards', 5], ['Pick 4 dinners for the week', 5], ['Write the list', 10], ['Go to the shop or order online', 30], ['Put the shopping away', 10]]],
+    ['returns', '📮', 'Return a parcel', 'Admin', [['Find the order email', 2], ['Start the return on the website', 5], ['Print or save the label', 5], ['Pack it and tape it', 5], ['Put it by the door with your keys', 1], ['Drop it off and keep the receipt', 15]]],
+    ['bedroom', '🛏️', 'Reset my bedroom', 'Home', [['Open the window', 1], ['Clothes off the floor into the basket', 5], ['Cups and plates to the kitchen', 3], ['Make the bed', 3], ['Clear the bedside table', 5], ['Change the bedding', 10]]],
+    ['plants', '🪴', 'Start a new habit', 'Life', [['Write the habit in one sentence', 2], ['Make it tiny (2 minutes)', 2], ['Pick a trigger: after coffee, after brushing teeth', 2], ['Put a reminder or note where you\'ll see it', 3], ['Do it once today', 2]]],
+    ['form', '📝', 'Fill in an official form', 'Admin', [['Save or print the form', 2], ['Read it once and highlight what you need', 10], ['Gather the documents it asks for', 15], ['Fill in the easy parts first', 10], ['Fill in the hard parts', 15], ['Check, sign and send', 10]]],
+  ].map(([id, emoji, title, cat, steps]) => ({ id, emoji, title, cat, steps }));
+
+  const api = { toISO, parseISO, addDays, BIG, progress, nextStep, bigSteps, splitStep, moveStep, markStep, parseSteps, fromTemplate, stats, BLOCKERS, TEMPLATES };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.ChunkLogic = api;
+})(typeof window !== 'undefined' ? window : this);
+
+/* Chunk: UI. Break big scary tasks into tiny steps, then see only the next one. */
+(function () {
+  'use strict';
+  const K = window.Kit, L = window.ChunkLogic, esc = K.esc;
+  const ICON = {
+    now: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>',
+    tasks: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>',
+    library: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5h5v15H4zM10 5h4v15h-4zM15 6l4-1 3 14-4 1z"/></svg>',
+    settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>',
+  };
+  const EMOJI = ['📌', '🧾', '📦', '🍽️', '✍️', '💼', '✈️', '🩺', '🧺', '📥', '👕', '💷', '🎉', '🚗', '📚', '📞', '🛁', '🗂️', '🎁', '🖥️', '🛒', '📮', '🛏️', '📝', '🪴', '🏠', '💡', '🎨'];
+  const S = () => K.state, T = () => K.today();
+  const task = id => S().tasks.find(t => t.id === id);
+  const open = () => S().tasks.filter(t => !L.progress(t).finished && !t.archived);
+  const current = () => { const c = task(S().current); if (c && !c.archived) return c; return open()[0] || null; };
+  let libCat = 'All', timer = null, timerLeft = 0, timerTotal = 0, timerStep = null;
+  const fmtMin = m => (m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60 ? (m % 60) + ' min' : '') : m + ' min').trim();
+
+  // ---------- data ----------
+  function blank() { return { tasks: [], current: null, view: 'now' }; }
+  function example() {
+    const s = blank(), t = K.today(), y = K.addDays(t, -1);
+    const a = L.fromTemplate(L.TEMPLATES.find(x => x.id === 'tax'), K.uid); a.steps.slice(0, 3).forEach((st, i) => { st.done = true; st.doneAt = i < 2 ? y : t; });
+    const b = L.fromTemplate(L.TEMPLATES.find(x => x.id === 'doctor'), K.uid);
+    const c = { id: K.uid(), title: 'Write the wedding speech', emoji: '🎤', steps: L.parseSteps('Write 5 memories of them, 10\nPick the 2 best\nWrite the speech, 45\nRead it out loud once, 5', K.uid) };
+    const d = L.fromTemplate(L.TEMPLATES.find(x => x.id === 'bedroom'), K.uid); d.steps.forEach(st => { st.done = true; st.doneAt = y; }); d.finishedAt = y;
+    s.tasks = [a, b, c, d]; s.current = a.id; return s;
+  }
+  function stopTimer() { if (timer) timer.stop(); timer = null; timerStep = null; }
+
+  // ---------- views ----------
+  function viewNow() {
+    const c = current();
+    if (!c) return `<div class="card celebrate"><div class="big">🧩</div><h2>What feels too big?</h2><p class="muted">Pick a ready-made breakdown, or type your own task and its first tiny steps.</p>
+      <div class="btns"><button class="btn" type="button" data-nav="library">Ready-made tasks</button><button class="btn secondary" type="button" data-act="add-task">My own task</button></div></div>`;
+    const p = L.progress(c), st = L.nextStep(c);
+    if (!st) return `<div class="card celebrate"><div class="big">🎉</div><h2>${esc(c.title)}: done!</h2><p class="muted">All ${p.total} steps. That was a big one. Take a moment.</p>
+      <div class="btns"><button class="btn" type="button" data-act="next-task">${open().length ? 'Next task' : 'Pick a new task'}</button><button class="btn secondary" type="button" data-act="task" data-id="${c.id}">See the steps</button></div></div>`;
+    const big = (Number(st.mins) || 0) > L.BIG; const running = timerStep === st.id;
+    return `<div class="card focus">
+        <button class="kicker" type="button" data-act="task" data-id="${c.id}" style="background:none;border:0;padding:6px;min-height:36px">${c.emoji || '📌'} ${esc(c.title)} ›</button>
+        <div class="title" id="step-text">${esc(st.text)}</div>
+        <div class="small muted">Step ${p.done + 1} of ${p.total} · about ${fmtMin(Number(st.mins) || 5)}</div>
+        ${big ? `<div class="banner amber" style="margin-top:12px;text-align:left">This step is over ${L.BIG} minutes. Big steps are hard to start. <button class="btn small" type="button" data-act="split" data-t="${c.id}" data-s="${st.id}" style="margin-top:8px">Make it smaller</button></div>` : ''}
+        <div id="ring" style="margin:14px auto 4px">${K.ring(running && timerTotal ? timerLeft / timerTotal : 1, running ? K.fmtClock(timerLeft) : fmtMin(Number(st.mins) || 5), 150)}</div>
+        <p class="small muted" id="ringnote" style="min-height:20px;margin:0 0 8px">${running ? 'Just this step. Nothing else matters right now.' : ''}</p>
+        <div class="btns"><button class="btn" type="button" data-act="done-step" data-t="${c.id}" data-s="${st.id}">Done ✓</button><button class="btn secondary" type="button" data-act="${running ? 'stop-timer' : 'start-timer'}" data-t="${c.id}" data-s="${st.id}">${running ? 'Stop timer' : 'Start timer'}</button></div>
+        <div class="btns" style="margin-top:8px"><button class="btn ghost" type="button" data-act="split" data-t="${c.id}" data-s="${st.id}">Too big</button><button class="btn ghost" type="button" data-act="stuck" data-t="${c.id}">I'm stuck</button></div>
+        <button class="btn ghost small" type="button" data-act="later-step" data-t="${c.id}" data-s="${st.id}" style="margin-top:6px">Do this step later</button>
+      </div>
+      <div class="card stack"><div class="row between small"><span>${p.done} of ${p.total} steps</span><span class="muted">${fmtMin(p.minsLeft)} left</span></div>${K.bar(p.frac)}</div>
+      ${open().length > 1 ? `<button class="btn secondary" type="button" data-act="switch">Switch task (${open().length - 1} more)</button>` : ''}`;
+  }
+  function viewTasks() {
+    const s = S(), st = L.stats(s, T()); const list = s.tasks.filter(t => !t.archived).sort((a, b) => (L.progress(a).finished - L.progress(b).finished));
+    const arch = s.tasks.filter(t => t.archived).length;
+    return `<div class="card"><div class="stats"><div class="stat"><b>${st.today}</b><span class="tiny muted">steps today</span></div><div class="stat"><b>${st.week}</b><span class="tiny muted">this week</span></div><div class="stat"><b>${st.finished}</b><span class="tiny muted">tasks finished</span></div></div></div>
+      <div class="card stack"><div class="row between"><h2>My tasks</h2><span class="small muted">${list.length}</span></div>
+        <div class="list">${list.map(t => { const p = L.progress(t); return `<div class="item"><span style="font-size:24px;width:30px;text-align:center;flex:none">${t.emoji || '📌'}</span>
+          <button type="button" class="grow" data-act="task" data-id="${t.id}" style="background:none;border:0;text-align:left;padding:4px 0;min-height:44px"><div class="name">${esc(t.title)}</div><div class="tiny muted">${p.finished ? 'Done 🎉' : `${p.done}/${p.total} steps · ${fmtMin(p.minsLeft)} left`}${!p.finished && L.bigSteps(t).length ? ' · <span style="color:var(--amber)">' + K.plural(L.bigSteps(t).length, 'big step') + '</span>' : ''}</div>${K.bar(p.frac)}</button>
+          ${p.finished ? `<button class="kebab" type="button" data-act="archive" data-id="${t.id}" aria-label="Archive ${esc(t.title)}" title="Archive">✓</button>` : `<button class="kebab" type="button" data-act="focus-task" data-id="${t.id}" aria-label="Focus on ${esc(t.title)}" title="Focus">▶</button>`}</div>`; }).join('') || '<div class="empty">No tasks yet.</div>'}</div>
+        <div class="btns"><button class="btn" type="button" data-act="add-task">Add a task</button><button class="btn secondary" type="button" data-nav="library">Ready-made</button></div>
+        ${arch ? `<button class="btn ghost small" type="button" data-act="show-archived">Archived (${arch})</button>` : ''}
+      </div>`;
+  }
+  function viewLibrary() {
+    const cats = ['All'].concat([...new Set(L.TEMPLATES.map(t => t.cat))]);
+    const list = L.TEMPLATES.filter(t => libCat === 'All' || t.cat === libCat);
+    return `<div class="card stack"><h2>Ready-made breakdowns</h2><p class="small muted" style="margin:0">${L.TEMPLATES.length} tasks people put off, already broken into small steps with honest times. Use one, then change anything.</p>
+        <div class="tabs" role="group">${cats.map(c => `<button type="button" data-act="lcat" data-c="${esc(c)}" aria-pressed="${libCat === c}">${esc(c)}</button>`).join('')}</div>
+        <div class="list">${list.map(t => `<button type="button" class="item" data-act="tpl" data-id="${t.id}" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left"><span style="font-size:24px;width:30px;text-align:center">${t.emoji}</span><span class="grow"><span class="name" style="display:block">${esc(t.title)}</span><span class="tiny muted">${t.steps.length} steps · about ${fmtMin(t.steps.reduce((a, x) => a + x[1], 0))}</span></span><span class="muted">›</span></button>`).join('')}</div></div>`;
+  }
+  function viewSettings() {
+    return `<div class="card stack"><h3>How Chunk works</h3><div class="howto small">
+        <p><b>1. Break it down.</b> Use a ready-made task or type your own steps, one per line. Add minutes at the end: "Call the bank 10".</p>
+        <p><b>2. See only the next step.</b> The Now screen hides the rest so the task stops feeling huge.</p>
+        <p><b>3. Too big? Make it smaller.</b> Any step over ${L.BIG} minutes gets a nudge to split it.</p>
+        <p><b>4. Stuck?</b> Tell Chunk why. You'll get one practical idea.</p></div>
+        <button class="btn ghost" type="button" data-act="tips">Tips for starting hard tasks</button></div>
+      ${K.settingsCard()}`;
+  }
+
+  // ---------- sheets ----------
+  function taskSheet(id) {
+    const t = task(id); if (!t) return; const p = L.progress(t);
+    K.sheet(`<div class="row between"><h2>${t.emoji || '📌'} ${esc(t.title)}</h2><button class="kebab" type="button" data-act="edit-task" data-id="${t.id}" aria-label="Edit task">✎</button></div>
+      <div class="small muted" style="margin:4px 0 8px">${p.done}/${p.total} steps · ${fmtMin(p.minsLeft)} left</div>
+      <div class="list">${t.steps.map((s, i) => `<div class="item"><button class="check ${s.done ? 'on' : ''}" type="button" data-act="toggle" data-t="${t.id}" data-s="${s.id}" aria-label="${s.done ? 'Undo' : 'Done'}: ${esc(s.text)}">${s.done ? '✓' : ''}</button>
+          <button type="button" class="grow" data-act="edit-step" data-t="${t.id}" data-s="${s.id}" style="background:none;border:0;text-align:left;padding:4px 0;min-height:40px"><div class="name ${s.done ? 'done-name' : ''}">${esc(s.text)}</div><div class="tiny ${!s.done && s.mins > L.BIG ? '' : 'muted'}" style="${!s.done && s.mins > L.BIG ? 'color:var(--amber);font-weight:700' : ''}">${fmtMin(Number(s.mins) || 0)}${!s.done && s.mins > L.BIG ? ' · too big?' : ''}</div></button>
+          <button class="kebab" type="button" data-act="up" data-t="${t.id}" data-s="${s.id}" aria-label="Move up" ${i === 0 ? 'disabled' : ''}>↑</button></div>`).join('') || '<div class="empty">No steps yet.</div>'}</div>
+      <form class="addrow" data-add-step="${t.id}" style="margin-top:10px"><input type="text" maxlength="100" placeholder="Add a step… (e.g. Find the letter 5)" aria-label="Add a step"><button class="btn" type="submit">Add</button></form>
+      <div class="btns" style="margin-top:12px">${p.finished ? `<button class="btn" type="button" data-act="archive" data-id="${t.id}">Archive</button>` : `<button class="btn" type="button" data-act="focus-task" data-id="${t.id}">Focus on this</button>`}<button class="btn ghost" type="button" data-x>Close</button></div>`);
+  }
+  async function editTask(t) {
+    const isNew = !t;
+    const r = await K.form({ title: isNew ? 'Add a task' : 'Edit task', ok: isNew ? 'Add task' : 'Save', del: !isNew, fields: [
+      { id: 'title', label: 'What is the task?', value: t ? t.title : '', required: true, placeholder: 'e.g. Sort out the car insurance' },
+      isNew ? { id: 'steps', label: 'Tiny steps, one per line', type: 'textarea', hint: 'Optional. Add minutes at the end: "Find the letter 5"', placeholder: 'Find last year\'s letter 5\nGet 2 quotes 20\nPhone and switch 15' } : null,
+      { id: 'emoji', label: 'Picture', type: 'emoji', value: t ? t.emoji : '📌', options: EMOJI.includes(t && t.emoji) || !t ? EMOJI : [t.emoji].concat(EMOJI) }] });
+    if (!r) return;
+    if (r.__delete) { if (await K.confirm('Delete ' + t.title + '?', 'Its steps will be gone too.', 'Delete', true)) { K.closeSheet(true); K.update(s => { s.tasks = s.tasks.filter(x => x.id !== t.id); if (s.current === t.id) s.current = null; }); } return; }
+    if (isNew) {
+      if (K.demoGate(S().tasks.length, 3, 'tasks')) return;
+      const nt = { id: K.uid(), title: r.title, emoji: r.emoji || '📌', steps: L.parseSteps(r.steps, K.uid) };
+      if (!nt.steps.length) nt.steps = [{ id: K.uid(), text: 'Decide the very first tiny step', mins: 2, done: false }];
+      K.update(s => { s.tasks.push(nt); s.current = nt.id; }); taskSheet(nt.id);
+    } else { K.update(s => { const x = s.tasks.find(y => y.id === t.id); x.title = r.title; x.emoji = r.emoji || x.emoji; }); taskSheet(t.id); }
+  }
+  async function editStep(tid, sid) {
+    const t = task(tid), st = t && t.steps.find(x => x.id === sid); if (!st) return;
+    const r = await K.form({ title: 'Edit step', del: true, fields: [{ id: 'text', label: 'Step', value: st.text, required: true, max: 100 }, { id: 'mins', label: 'Minutes', type: 'number', value: st.mins, min: 1, max: 600, required: true }],
+      extraHtml: `<button class="btn ghost" type="button" data-act="split" data-t="${tid}" data-s="${sid}">Split into smaller steps</button>` });
+    if (!r) return;
+    if (r.__delete) K.update(s => { const x = s.tasks.find(y => y.id === tid); x.steps = x.steps.filter(y => y.id !== sid); });
+    else K.update(s => { const y = s.tasks.find(z => z.id === tid).steps.find(z => z.id === sid); y.text = r.text; y.mins = Math.max(1, Math.round(r.mins)); });
+    taskSheet(tid);
+  }
+  async function split(tid, sid) {
+    const t = task(tid), st = t && t.steps.find(x => x.id === sid); if (!st) return;
+    const r = await K.form({ title: 'Make it smaller', sub: `"${esc(st.text)}" (${fmtMin(Number(st.mins) || 5)}). What are 2 or 3 smaller steps? The first one should feel almost too easy.`, ok: 'Split it', fields: [
+      { id: 'a', label: 'First tiny step', required: true, placeholder: 'e.g. Open the laptop and find the file' }, { id: 'b', label: 'Then', placeholder: 'Optional' }, { id: 'c', label: 'Then', placeholder: 'Optional' }] });
+    if (!r) return;
+    K.update(s => { L.splitStep(s.tasks.find(x => x.id === tid), sid, [r.a, r.b, r.c], K.uid); });
+    stopTimer(); K.toast('Split into smaller steps.');
+  }
+  function startTimer(tid, sid) {
+    const st = task(tid).steps.find(x => x.id === sid); stopTimer();
+    timerTotal = Math.max(1, Number(st.mins) || 5) * 60; timerLeft = timerTotal; timerStep = sid; K.render();
+    timer = K.countdown(timerTotal, left => { timerLeft = left; const r = K.$('#ring'); if (r) r.innerHTML = K.ring(left / timerTotal, K.fmtClock(left), 150); },
+      () => { K.chime(); const n = K.$('#ringnote'); if (n) n.textContent = 'Time is up. Done, or keep going? Both are fine.'; });
+  }
+
+  const actions = {
+    task(d) { taskSheet(d.id); },
+    'done-step'(d) {
+      stopTimer(); const before = L.progress(task(d.t));
+      K.update(s => { L.markStep(s.tasks.find(x => x.id === d.t), d.s, T(), true); s.current = d.t; });
+      const p = L.progress(task(d.t)); if (p.finished) K.chime(); else K.toast(['Nice.', 'One down.', 'Good. Next tiny step.', 'Keep it rolling.'][before.done % 4]);
+    },
+    toggle(d) { K.update(s => { L.markStep(s.tasks.find(x => x.id === d.t), d.s, T()); }); taskSheet(d.t); },
+    up(d) { K.update(s => { L.moveStep(s.tasks.find(x => x.id === d.t), d.s, -1); }); taskSheet(d.t); },
+    'later-step'(d) { stopTimer(); K.update(s => { const t = s.tasks.find(x => x.id === d.t); const i = t.steps.findIndex(x => x.id === d.s); const [st] = t.steps.splice(i, 1); t.steps.push(st); }); K.toast('Moved to the end.'); },
+    'start-timer'(d) { startTimer(d.t, d.s); },
+    'stop-timer'() { stopTimer(); K.render(); },
+    split(d) { split(d.t, d.s); },
+    'edit-step'(d) { editStep(d.t, d.s); },
+    'edit-task'(d) { editTask(task(d.id)); },
+    'add-task'() { editTask(null); },
+    'focus-task'(d) { stopTimer(); K.closeSheet(true); K.update(s => { s.current = d.id; s.view = 'now'; }); },
+    'next-task'() { const n = open()[0]; if (n) K.update(s => { s.current = n.id; }); else K.go('library'); },
+    switch() {
+      const c = current();
+      K.sheet(`<h2>Switch to</h2><div class="list" style="margin-top:10px">${open().filter(t => !c || t.id !== c.id).map(t => { const p = L.progress(t); return `<button type="button" class="item" data-act="focus-task" data-id="${t.id}" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left"><span style="font-size:22px">${t.emoji || '📌'}</span><span class="grow name">${esc(t.title)}</span><span class="tiny muted">${p.done}/${p.total}</span></button>`; }).join('')}</div><button class="btn ghost" type="button" data-x style="margin-top:12px">Stay here</button>`);
+    },
+    stuck(d) {
+      K.sheet(`<h2>What's in the way?</h2><p class="small muted" style="margin:6px 0 10px">Pick the closest one. No wrong answers.</p><div class="list">${Object.entries(L.BLOCKERS).map(([k, b]) => `<button type="button" class="item" data-act="blocker" data-k="${k}" data-t="${d.t}" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;min-height:48px">${esc(b.label)}</button>`).join('')}</div><button class="btn ghost" type="button" data-x style="margin-top:10px">Close</button>`);
+    },
+    blocker(d) {
+      const b = L.BLOCKERS[d.k], st = L.nextStep(task(d.t));
+      K.sheet(`<h2>${esc(b.label)}</h2><p style="margin:10px 0">${esc(b.tip)}</p>
+        <div class="btns">${st ? `<button class="btn" type="button" data-act="split" data-t="${d.t}" data-s="${st.id}">Make the step smaller</button>` : ''}<button class="btn secondary" type="button" data-act="two-min">Just 2 minutes</button></div>
+        <button class="btn ghost" type="button" data-x style="margin-top:8px">OK</button>`);
+    },
+    'two-min'() {
+      K.sheet(`<div class="celebrate"><div class="big">⏱️</div><h2>Just 2 minutes</h2><p class="muted">Do any part of the step for 2 minutes. When it rings you can stop, and that still counts.</p><div id="ring2">${K.ring(1, '2:00', 150)}</div><button class="btn" type="button" data-x>Close</button></div>`,
+        sh => { const c = K.countdown(120, l => { const r = K.$('#ring2', sh); if (r) r.innerHTML = K.ring(l / 120, K.fmtClock(l), 150); }, () => K.chime()); K.onSheetClose(() => c.stop()); });
+    },
+    lcat(d) { libCat = d.c; K.render(); },
+    tpl(d) {
+      const t = L.TEMPLATES.find(x => x.id === d.id);
+      K.sheet(`<h2>${t.emoji} ${esc(t.title)}</h2><p class="small muted">${t.steps.length} steps · about ${fmtMin(t.steps.reduce((a, x) => a + x[1], 0))} in total, spread over as many days as you like.</p>
+        <ol class="small" style="padding-left:20px;margin:8px 0">${t.steps.map(([s, m]) => `<li style="margin:4px 0">${esc(s)} <span class="muted">(${m} min)</span></li>`).join('')}</ol>
+        <div class="btns"><button class="btn" type="button" data-act="use-tpl" data-id="${t.id}">Use this</button><button class="btn ghost" type="button" data-x>Close</button></div>`);
+    },
+    'use-tpl'(d) {
+      if (K.demoGate(S().tasks.length, 3, 'tasks')) return;
+      const nt = L.fromTemplate(L.TEMPLATES.find(x => x.id === d.id), K.uid); K.closeSheet(true);
+      K.update(s => { s.tasks.push(nt); s.current = nt.id; s.view = 'now'; }); K.toast('Added. Here is your first tiny step.');
+    },
+    archive(d) { K.closeSheet(true); K.update(s => { s.tasks.find(x => x.id === d.id).archived = true; if (s.current === d.id) s.current = null; }); },
+    'show-archived'() {
+      K.sheet(`<h2>Archived tasks</h2><div class="list" style="margin-top:10px">${S().tasks.filter(t => t.archived).map(t => `<div class="item"><span style="font-size:22px">${t.emoji || '📌'}</span><span class="grow name">${esc(t.title)}</span><button class="btn small secondary" type="button" data-act="unarchive" data-id="${t.id}">Bring back</button></div>`).join('')}</div><button class="btn ghost" type="button" data-x style="margin-top:12px">Close</button>`);
+    },
+    unarchive(d) { K.closeSheet(true); K.update(s => { delete s.tasks.find(x => x.id === d.id).archived; }); },
+    tips() {
+      K.sheet(`<h2>Starting hard tasks</h2><div class="howto small" style="margin-top:10px">
+        <p><b>The first step should feel silly.</b> "Open the laptop" is a real step.</p>
+        <p><b>Finding out counts.</b> "Search how to renew a passport" is progress.</p>
+        <p><b>Separate drafting from sending.</b> Writing the email and pressing send can be two steps on two days.</p>
+        <p><b>Time box it.</b> Start the timer. When it rings, you're allowed to stop.</p>
+        <p><b>Body double.</b> Work next to someone, in person or on a video call.</p>
+        <p><b>Done is better than perfect.</b> Write it badly first. Fix it later.</p></div>
+        <button class="btn" type="button" data-x>Got it</button>`);
+    },
+  };
+  document.addEventListener('submit', e => {
+    const f = e.target.closest('[data-add-step]'); if (!f) return; e.preventDefault();
+    const inp = f.querySelector('input'); const steps = L.parseSteps(inp.value, K.uid); if (!steps.length) return;
+    const tid = f.dataset.addStep; K.update(s => { const t = s.tasks.find(x => x.id === tid); t.steps.push(...steps); delete t.finishedAt; });
+    taskSheet(tid); const again = K.$('[data-add-step] input'); if (again) again.focus();
+  });
+
+  K.start({
+    id: 'chunk', name: 'Chunk', version: 1,
+    welcome: { emoji: '🧩', title: 'Big task? Tiny steps.', text: 'Chunk breaks the tasks you keep putting off into small steps, then shows you only the next one.', points: ['24 ready-made breakdowns: taxes, moving, essays, phone calls…', 'One step on screen, with a gentle timer.', 'Too big? Split it. Stuck? Get one practical idea.'], start: 'Start' },
+    demoNote: 'up to 3 tasks · full app has no limits',
+    blank, example,
+    views: { now: { label: 'Now', icon: ICON.now, render: viewNow }, tasks: { label: 'Tasks', icon: ICON.tasks, render: viewTasks }, library: { label: 'Ready-made', icon: ICON.library, render: viewLibrary }, settings: { label: 'More', icon: ICON.settings, render: viewSettings } },
+    actions,
+    csv: s => [['Task', 'Step', 'Minutes', 'Done', 'Done on']].concat(s.tasks.flatMap(t => t.steps.map(st => [t.title, st.text, st.mins, st.done ? 'yes' : 'no', st.doneAt || '']))),
+  });
+})();
+</script>
+</body>
+</html>
